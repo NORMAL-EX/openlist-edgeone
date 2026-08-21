@@ -6,6 +6,9 @@ import (
 )
 
 func GetMetaByPath(path string) (*model.Meta, error) {
+	if edgeOne != nil {
+		return edgeOne.getMetaByPath(path)
+	}
 	meta := model.Meta{Path: path}
 	if err := db.Where(meta).First(&meta).Error; err != nil {
 		return nil, errors.Wrapf(err, "failed select meta")
@@ -14,6 +17,9 @@ func GetMetaByPath(path string) (*model.Meta, error) {
 }
 
 func GetMetaById(id uint) (*model.Meta, error) {
+	if edgeOne != nil {
+		return edgeOne.getMetaByID(id)
+	}
 	var u model.Meta
 	if err := db.First(&u, id).Error; err != nil {
 		return nil, errors.Wrapf(err, "failed get old meta")
@@ -22,14 +28,23 @@ func GetMetaById(id uint) (*model.Meta, error) {
 }
 
 func CreateMeta(u *model.Meta) error {
+	if edgeOne != nil {
+		return edgeOne.createMeta(u)
+	}
 	return errors.WithStack(db.Create(u).Error)
 }
 
 func UpdateMeta(u *model.Meta) error {
+	if edgeOne != nil {
+		return edgeOne.updateMeta(u)
+	}
 	return errors.WithStack(db.Save(u).Error)
 }
 
 func GetMetas(pageIndex, pageSize int) (metas []model.Meta, count int64, err error) {
+	if edgeOne != nil {
+		return edgeOne.getMetas(pageIndex, pageSize)
+	}
 	metaDB := db.Model(&model.Meta{})
 	if err = metaDB.Count(&count).Error; err != nil {
 		return nil, 0, errors.Wrapf(err, "failed get metas count")
@@ -41,5 +56,8 @@ func GetMetas(pageIndex, pageSize int) (metas []model.Meta, count int64, err err
 }
 
 func DeleteMetaById(id uint) error {
+	if edgeOne != nil {
+		return edgeOne.deleteMeta(id)
+	}
 	return errors.WithStack(db.Delete(&model.Meta{}, id).Error)
 }

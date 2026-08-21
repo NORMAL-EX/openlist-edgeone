@@ -8,6 +8,9 @@ import (
 )
 
 func GetSettingItems() ([]model.SettingItem, error) {
+	if edgeOne != nil {
+		return edgeOne.getSettingItems(nil, false)
+	}
 	var settingItems []model.SettingItem
 	if err := db.Find(&settingItems).Error; err != nil {
 		return nil, errors.WithStack(err)
@@ -16,6 +19,9 @@ func GetSettingItems() ([]model.SettingItem, error) {
 }
 
 func GetSettingItemByKey(key string) (*model.SettingItem, error) {
+	if edgeOne != nil {
+		return edgeOne.getSettingItem(key)
+	}
 	var settingItem model.SettingItem
 	if err := db.Where(fmt.Sprintf("%s = ?", columnName("key")), key).First(&settingItem).Error; err != nil {
 		return nil, errors.WithStack(err)
@@ -32,6 +38,11 @@ func GetSettingItemByKey(key string) (*model.SettingItem, error) {
 // }
 
 func GetPublicSettingItems() ([]model.SettingItem, error) {
+	if edgeOne != nil {
+		return edgeOne.getSettingItems(func(item model.SettingItem) bool {
+			return item.Flag == model.PUBLIC || item.Flag == model.READONLY
+		}, false)
+	}
 	var settingItems []model.SettingItem
 	if err := db.Where(fmt.Sprintf("%s in ?", columnName("flag")), []int{model.PUBLIC, model.READONLY}).Find(&settingItems).Error; err != nil {
 		return nil, errors.WithStack(err)
@@ -40,6 +51,9 @@ func GetPublicSettingItems() ([]model.SettingItem, error) {
 }
 
 func GetSettingItemsByGroup(group int) ([]model.SettingItem, error) {
+	if edgeOne != nil {
+		return edgeOne.getSettingItems(func(item model.SettingItem) bool { return item.Group == group }, false)
+	}
 	var settingItems []model.SettingItem
 	if err := db.Where(fmt.Sprintf("%s = ?", columnName("group")), group).Find(&settingItems).Error; err != nil {
 		return nil, errors.WithStack(err)
@@ -48,6 +62,11 @@ func GetSettingItemsByGroup(group int) ([]model.SettingItem, error) {
 }
 
 func GetSettingItemsInGroups(groups []int) ([]model.SettingItem, error) {
+	if edgeOne != nil {
+		return edgeOne.getSettingItems(func(item model.SettingItem) bool {
+			return containsInt(groups, item.Group)
+		}, true)
+	}
 	var settingItems []model.SettingItem
 	err := db.Order(columnName("index")).Where(fmt.Sprintf("%s in ?", columnName("group")), groups).Find(&settingItems).Error
 	if err != nil {
@@ -57,13 +76,22 @@ func GetSettingItemsInGroups(groups []int) ([]model.SettingItem, error) {
 }
 
 func SaveSettingItems(items []model.SettingItem) (err error) {
+	if edgeOne != nil {
+		return edgeOne.saveSettingItems(items)
+	}
 	return errors.WithStack(db.Save(items).Error)
 }
 
 func SaveSettingItem(item *model.SettingItem) error {
+	if edgeOne != nil {
+		return edgeOne.saveSettingItems([]model.SettingItem{*item})
+	}
 	return errors.WithStack(db.Save(item).Error)
 }
 
 func DeleteSettingItemByKey(key string) error {
+	if edgeOne != nil {
+		return edgeOne.deleteSettingItem(key)
+	}
 	return errors.WithStack(db.Where(fmt.Sprintf("%s = ?", columnName("key")), key).Delete(model.SettingItem{}).Error)
 }

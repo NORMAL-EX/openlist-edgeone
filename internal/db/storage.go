@@ -14,21 +14,33 @@ import (
 
 // CreateStorage just insert storage to database
 func CreateStorage(storage *model.Storage) error {
+	if edgeOne != nil {
+		return edgeOne.createStorage(storage)
+	}
 	return errors.WithStack(db.Create(storage).Error)
 }
 
 // UpdateStorage just update storage in database
 func UpdateStorage(storage *model.Storage) error {
+	if edgeOne != nil {
+		return edgeOne.updateStorage(storage)
+	}
 	return errors.WithStack(db.Save(storage).Error)
 }
 
 // DeleteStorageById just delete storage from database by id
 func DeleteStorageById(id uint) error {
+	if edgeOne != nil {
+		return edgeOne.deleteStorage(id)
+	}
 	return errors.WithStack(db.Delete(&model.Storage{}, id).Error)
 }
 
 // GetStorages Get all storages from database order by index
 func GetStorages(pageIndex, pageSize int) ([]model.Storage, int64, error) {
+	if edgeOne != nil {
+		return edgeOne.getStorages(pageIndex, pageSize)
+	}
 	storageDB := db.Model(&model.Storage{})
 	var count int64
 	if err := storageDB.Count(&count).Error; err != nil {
@@ -43,6 +55,9 @@ func GetStorages(pageIndex, pageSize int) ([]model.Storage, int64, error) {
 
 // GetStorageById Get Storage by id, used to update storage usually
 func GetStorageById(id uint) (*model.Storage, error) {
+	if edgeOne != nil {
+		return edgeOne.getStorageByID(id)
+	}
 	var storage model.Storage
 	storage.ID = id
 	if err := db.First(&storage).Error; err != nil {
@@ -53,6 +68,9 @@ func GetStorageById(id uint) (*model.Storage, error) {
 
 // GetStorageByMountPath Get Storage by mountPath, used to update storage usually
 func GetStorageByMountPath(mountPath string) (*model.Storage, error) {
+	if edgeOne != nil {
+		return edgeOne.getStorageByMountPath(mountPath)
+	}
 	var storage model.Storage
 	if err := db.Where("mount_path = ?", mountPath).First(&storage).Error; err != nil {
 		return nil, errors.WithStack(err)
@@ -61,6 +79,9 @@ func GetStorageByMountPath(mountPath string) (*model.Storage, error) {
 }
 
 func GetEnabledStorages() ([]model.Storage, error) {
+	if edgeOne != nil {
+		return edgeOne.getEnabledStorages()
+	}
 	var storages []model.Storage
 	err := addStorageOrder(db).Where(fmt.Sprintf("%s = ?", columnName("disabled")), false).Find(&storages).Error
 	if err != nil {

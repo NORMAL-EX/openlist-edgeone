@@ -10,6 +10,9 @@ import (
 )
 
 func GetUserByRole(role int) (*model.User, error) {
+	if edgeOne != nil {
+		return edgeOne.getUserByRole(role)
+	}
 	user := model.User{Role: role}
 	if err := db.Where(user).Take(&user).Error; err != nil {
 		return nil, err
@@ -18,6 +21,9 @@ func GetUserByRole(role int) (*model.User, error) {
 }
 
 func GetUserByName(username string) (*model.User, error) {
+	if edgeOne != nil {
+		return edgeOne.getUserByName(username)
+	}
 	user := model.User{Username: username}
 	if err := db.Where(user).First(&user).Error; err != nil {
 		return nil, errors.Wrapf(err, "failed find user")
@@ -26,6 +32,9 @@ func GetUserByName(username string) (*model.User, error) {
 }
 
 func GetUserBySSOID(ssoID string) (*model.User, error) {
+	if edgeOne != nil {
+		return edgeOne.getUserBySSOID(ssoID)
+	}
 	user := model.User{SsoID: ssoID}
 	if err := db.Where(user).First(&user).Error; err != nil {
 		return nil, errors.Wrapf(err, "The single sign on platform is not bound to any users")
@@ -34,6 +43,9 @@ func GetUserBySSOID(ssoID string) (*model.User, error) {
 }
 
 func GetUserById(id uint) (*model.User, error) {
+	if edgeOne != nil {
+		return edgeOne.getUserByID(id)
+	}
 	var u model.User
 	if err := db.First(&u, id).Error; err != nil {
 		return nil, errors.Wrapf(err, "failed get old user")
@@ -42,14 +54,23 @@ func GetUserById(id uint) (*model.User, error) {
 }
 
 func CreateUser(u *model.User) error {
+	if edgeOne != nil {
+		return edgeOne.createUser(u)
+	}
 	return errors.WithStack(db.Create(u).Error)
 }
 
 func UpdateUser(u *model.User) error {
+	if edgeOne != nil {
+		return edgeOne.updateUser(u)
+	}
 	return errors.WithStack(db.Save(u).Error)
 }
 
 func GetUsers(pageIndex, pageSize int) (users []model.User, count int64, err error) {
+	if edgeOne != nil {
+		return edgeOne.getUsers(pageIndex, pageSize)
+	}
 	userDB := db.Model(&model.User{})
 	if err := userDB.Count(&count).Error; err != nil {
 		return nil, 0, errors.Wrapf(err, "failed get users count")
@@ -61,10 +82,16 @@ func GetUsers(pageIndex, pageSize int) (users []model.User, count int64, err err
 }
 
 func DeleteUserById(id uint) error {
+	if edgeOne != nil {
+		return edgeOne.deleteUser(id)
+	}
 	return errors.WithStack(db.Delete(&model.User{}, id).Error)
 }
 
 func UpdateAuthn(userID uint, authn string) error {
+	if edgeOne != nil {
+		return edgeOne.updateUserAuthn(userID, authn)
+	}
 	return db.Model(&model.User{ID: userID}).Update("authn", authn).Error
 }
 

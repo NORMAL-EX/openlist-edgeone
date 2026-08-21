@@ -3,12 +3,15 @@ package bootstrap
 import (
 	"fmt"
 	stdlog "log"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/OpenListTeam/OpenList/v4/cmd/flags"
 	"github.com/OpenListTeam/OpenList/v4/internal/conf"
 	"github.com/OpenListTeam/OpenList/v4/internal/db"
+	"github.com/OpenListTeam/OpenList/v4/internal/edgeone/blob"
+	edgeonestate "github.com/OpenListTeam/OpenList/v4/internal/edgeone/state"
 	log "github.com/sirupsen/logrus"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
@@ -17,7 +20,7 @@ import (
 	"gorm.io/gorm/schema"
 )
 
-func InitDB() {
+func InitDB() error {
 	logLevel := logger.Silent
 	if flags.Debug || flags.Dev {
 		logLevel = logger.Info
@@ -45,10 +48,33 @@ func InitDB() {
 	} else {
 		database := conf.Conf.Database
 		switch database.Type {
+		case "edgeoneblob":
+			var blobClient edgeonestate.ObjectStore
+			var blobErr error
+			gatewayURL, gatewaySecret := os.Getenv("EDGEONE_BLOB_GATEWAY_URL"), os.Getenv("EDGEONE_BLOB_GATEWAY_SECRET")
+			if gatewayURL != "" || gatewaySecret != "" {
+				blobClient, blobErr = blob.NewGateway(blob.GatewayConfig{URL: gatewayURL, Secret: gatewaySecret})
+			} else {
+				blobClient, blobErr = blob.NewFromEnv()
+			}
+			if blobErr != nil {
+				return fmt.Errorf("configure EdgeOne Blob database: %w", blobErr)
+			}
+			stateStore, stateErr := edgeonestate.New(blobClient, edgeonestate.Config{
+				ContentType:  "application/octet-stream",
+				MaxStateSize: 5 << 20,
+			})
+			if stateErr != nil {
+				return fmt.Errorf("configure EdgeOne Blob state store: %w", stateErr)
+			}
+			if stateErr = db.InitEdgeOne(stateStore); stateErr != nil {
+				return fmt.Errorf("initialize EdgeOne Blob database: %w", stateErr)
+			}
+			return nil
 		case "sqlite3":
 			{
 				if !(strings.HasSuffix(database.DBFile, ".db") && len(database.DBFile) > 3) {
-					log.Fatalf("db name error.")
+					return fmt.Errorf("db name error")
 				}
 				dB, err = gorm.Open(openSQLite(fmt.Sprintf("%s?_journal=WAL&_vacuum=incremental",
 					database.DBFile)), gormConfig)
@@ -78,11 +104,12 @@ func InitDB() {
 				dB, err = gorm.Open(postgres.Open(dsn), gormConfig)
 			}
 		default:
-			log.Fatalf("not supported database type: %s", database.Type)
+			return fmt.Errorf("not supported database type: %s", database.Type)
 		}
 	}
 	if err != nil {
-		log.Fatalf("failed to connect database:%s", err.Error())
+		return fmt.Errorf("connect database: %w", err)
 	}
 	db.Init(dB)
+	return nil
 }

@@ -6,6 +6,9 @@ import (
 )
 
 func GetSSHPublicKeyByUserId(userId uint, pageIndex, pageSize int) (keys []model.SSHPublicKey, count int64, err error) {
+	if edgeOne != nil {
+		return edgeOne.getSSHKeys(&userId, pageIndex, pageSize)
+	}
 	keyDB := db.Model(&model.SSHPublicKey{})
 	query := model.SSHPublicKey{UserId: userId}
 	if err := keyDB.Where(query).Count(&count).Error; err != nil {
@@ -18,6 +21,9 @@ func GetSSHPublicKeyByUserId(userId uint, pageIndex, pageSize int) (keys []model
 }
 
 func GetSSHPublicKeyById(id uint) (*model.SSHPublicKey, error) {
+	if edgeOne != nil {
+		return edgeOne.getSSHKeyByID(id)
+	}
 	var k model.SSHPublicKey
 	if err := db.First(&k, id).Error; err != nil {
 		return nil, errors.Wrapf(err, "failed get old key")
@@ -26,6 +32,9 @@ func GetSSHPublicKeyById(id uint) (*model.SSHPublicKey, error) {
 }
 
 func GetSSHPublicKeyByUserTitle(userId uint, title string) (*model.SSHPublicKey, error) {
+	if edgeOne != nil {
+		return edgeOne.getSSHKeyByUserTitle(userId, title)
+	}
 	key := model.SSHPublicKey{UserId: userId, Title: title}
 	if err := db.Where(key).First(&key).Error; err != nil {
 		return nil, errors.Wrapf(err, "failed find key with title of user")
@@ -34,14 +43,23 @@ func GetSSHPublicKeyByUserTitle(userId uint, title string) (*model.SSHPublicKey,
 }
 
 func CreateSSHPublicKey(k *model.SSHPublicKey) error {
+	if edgeOne != nil {
+		return edgeOne.createSSHKey(k)
+	}
 	return errors.WithStack(db.Create(k).Error)
 }
 
 func UpdateSSHPublicKey(k *model.SSHPublicKey) error {
+	if edgeOne != nil {
+		return edgeOne.updateSSHKey(k)
+	}
 	return errors.WithStack(db.Save(k).Error)
 }
 
 func GetSSHPublicKeys(pageIndex, pageSize int) (keys []model.SSHPublicKey, count int64, err error) {
+	if edgeOne != nil {
+		return edgeOne.getSSHKeys(nil, pageIndex, pageSize)
+	}
 	keyDB := db.Model(&model.SSHPublicKey{})
 	if err := keyDB.Count(&count).Error; err != nil {
 		return nil, 0, errors.Wrapf(err, "failed get keys count")
@@ -53,5 +71,8 @@ func GetSSHPublicKeys(pageIndex, pageSize int) (keys []model.SSHPublicKey, count
 }
 
 func DeleteSSHPublicKeyById(id uint) error {
+	if edgeOne != nil {
+		return edgeOne.deleteSSHKey(id)
+	}
 	return errors.WithStack(db.Delete(&model.SSHPublicKey{}, id).Error)
 }

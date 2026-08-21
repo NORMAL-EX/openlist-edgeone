@@ -2,6 +2,10 @@
 .DS_Store
 output/
 /dist/
+/.edgeone/
+/.edgeone-cli/
+/.openlist-edgeone-cache/
+/.openlist-migration/
 
 # Binaries for programs and plugins
 *.exe
@@ -23,6 +27,11 @@ output/
 /bin/*
 *.json
 !renovate.json
+!edgeone.json
+!cloud-functions/edgeone.config.json
+!edgeone-gateway/package.json
+!edgeone-gateway/edgeone.json
+!edgeone-gateway/edgeone.config.json
 /build
 /data/
 /tmp/

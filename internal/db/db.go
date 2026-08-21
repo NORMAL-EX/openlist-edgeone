@@ -11,6 +11,7 @@ import (
 var db *gorm.DB
 
 func Init(d *gorm.DB) {
+	edgeOne = nil
 	db = d
 	err := AutoMigrate(new(model.Storage), new(model.User), new(model.Meta), new(model.SettingItem), new(model.SearchNode), new(model.TaskItem), new(model.SSHPublicKey), new(model.SharingDB))
 	if err != nil {
@@ -33,6 +34,10 @@ func GetDb() *gorm.DB {
 }
 
 func Close() {
+	if edgeOne != nil {
+		log.Info("closing EdgeOne Blob database")
+		return
+	}
 	log.Info("closing db")
 	sqlDB, err := db.DB()
 	if err != nil {

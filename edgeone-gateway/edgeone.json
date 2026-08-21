@@ -1,0 +1,8 @@
+{
+  "installCommand": "echo using bundled EdgeOne Blob SDK",
+  "cloudFunctions": {
+    "regions": {
+      "mainland": ["ap-shanghai"]
+    }
+  }
+}

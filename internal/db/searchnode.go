@@ -22,15 +22,24 @@ func whereInParent(parent string) *gorm.DB {
 }
 
 func CreateSearchNode(node *model.SearchNode) error {
+	if edgeOne != nil {
+		return edgeOne.createSearchNodes([]model.SearchNode{*node})
+	}
 	return db.Create(node).Error
 }
 
 func BatchCreateSearchNodes(nodes *[]model.SearchNode) error {
+	if edgeOne != nil {
+		return edgeOne.createSearchNodes(*nodes)
+	}
 	return db.CreateInBatches(nodes, 1000).Error
 }
 
 func DeleteSearchNodesByParent(path string) error {
 	path = utils.FixAndCleanPath(path)
+	if edgeOne != nil {
+		return edgeOne.deleteSearchNodesByParent(path)
+	}
 	err := db.Where(whereInParent(path)).Delete(&model.SearchNode{}).Error
 	if err != nil {
 		return err
@@ -42,10 +51,16 @@ func DeleteSearchNodesByParent(path string) error {
 }
 
 func ClearSearchNodes() error {
+	if edgeOne != nil {
+		return edgeOne.clearSearchNodes()
+	}
 	return db.Where("1 = 1").Delete(&model.SearchNode{}).Error
 }
 
 func GetSearchNodesByParent(parent string) ([]model.SearchNode, error) {
+	if edgeOne != nil {
+		return edgeOne.getSearchNodesByParent(parent)
+	}
 	var nodes []model.SearchNode
 	if err := db.Where(fmt.Sprintf("%s = ?",
 		columnName("parent")), parent).Find(&nodes).Error; err != nil {
@@ -55,6 +70,9 @@ func GetSearchNodesByParent(parent string) ([]model.SearchNode, error) {
 }
 
 func SearchNode(req model.SearchReq, useFullText bool) ([]model.SearchNode, int64, error) {
+	if edgeOne != nil {
+		return edgeOne.searchNodes(req)
+	}
 	var searchDB *gorm.DB
 	if !useFullText || conf.Conf.Database.Type == "sqlite3" {
 		keywordsClause := db.Where("1 = 1")

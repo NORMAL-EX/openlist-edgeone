@@ -1,0 +1,10 @@
+{
+  "cloudFunctions": {
+    "go": {
+      "maxDuration": 120
+    },
+    "regions": {
+      "mainland": ["ap-shanghai"]
+    }
+  }
+}

@@ -30,13 +30,22 @@ import (
 )
 
 func Init() {
+	if err := InitWithError(); err != nil {
+		log.Fatalf("failed to initialize OpenList: %v", err)
+	}
+}
+
+func InitWithError() error {
 	InitConfig()
 	Log()
-	InitDB()
+	if err := InitDB(); err != nil {
+		return err
+	}
 	data.InitData()
 	InitStreamLimit()
 	InitIndex()
 	InitUpgradePatch()
+	return nil
 }
 
 func Release() {
@@ -84,7 +93,10 @@ func IsRunning(t string) bool {
 	return running
 }
 
-func Start() {
+// InitRuntime initializes the services that are shared by every HTTP serving
+// mode. Keeping this separate from the listener lets managed runtimes provide
+// their own listener while still running the complete OpenList application.
+func InitRuntime() {
 	if conf.Conf.DelayedStart != 0 {
 		utils.Log.Infof("delayed start for %d seconds", conf.Conf.DelayedStart)
 		time.Sleep(time.Duration(conf.Conf.DelayedStart) * time.Second)
@@ -92,6 +104,10 @@ func Start() {
 	InitOfflineDownloadTools()
 	LoadStorages()
 	InitTaskManager()
+}
+
+// NewHTTPRouter builds the same Gin router used by the standalone server.
+func NewHTTPRouter() *gin.Engine {
 	if !flags.Debug && !flags.Dev {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -106,6 +122,12 @@ func Start() {
 	r.Use(gin.RecoveryWithWriter(log.StandardLogger().Out))
 
 	server.Init(r)
+	return r
+}
+
+func Start() {
+	InitRuntime()
+	r := NewHTTPRouter()
 	var httpHandler http.Handler = r
 	if conf.Conf.Scheme.EnableH2c {
 		httpHandler = h2c.NewHandler(r, &http2.Server{})

@@ -17,17 +17,22 @@ import (
 func initUser() {
 	admin, err := op.GetAdmin()
 	adminPassword := random.String(8)
+	adminUsername := "admin"
 	envpass := os.Getenv("OPENLIST_ADMIN_PASSWORD")
+	envuser := os.Getenv("OPENLIST_ADMIN_USERNAME")
 	if flags.Dev {
 		adminPassword = "admin"
 	} else if len(envpass) > 0 {
 		adminPassword = envpass
 	}
+	if len(envuser) > 0 {
+		adminUsername = envuser
+	}
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			salt := random.String(16)
 			admin = &model.User{
-				Username: "admin",
+				Username: adminUsername,
 				Salt:     salt,
 				PwdHash:  model.TwoHashPwd(adminPassword, salt),
 				Role:     model.ADMIN,

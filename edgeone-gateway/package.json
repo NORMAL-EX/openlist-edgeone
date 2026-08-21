@@ -1,0 +1,8 @@
+{
+  "name": "openlist-edgeone-blob-gateway",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@edgeone/pages-blob": "latest"
+  }
+}

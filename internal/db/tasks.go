@@ -7,6 +7,9 @@ import (
 )
 
 func GetTaskDataByType(type_s string) (*model.TaskItem, error) {
+	if edgeOne != nil {
+		return edgeOne.getTask(type_s)
+	}
 	task := model.TaskItem{Key: type_s}
 	if err := db.Where(task).First(&task).Error; err != nil {
 		return nil, errors.Wrapf(err, "failed find task")
@@ -15,10 +18,16 @@ func GetTaskDataByType(type_s string) (*model.TaskItem, error) {
 }
 
 func UpdateTaskData(t *model.TaskItem) error {
+	if edgeOne != nil {
+		return edgeOne.updateTask(t)
+	}
 	return errors.WithStack(db.Model(&model.TaskItem{}).Where("key = ?", t.Key).Update("persist_data", t.PersistData).Error)
 }
 
 func CreateTaskData(t *model.TaskItem) error {
+	if edgeOne != nil {
+		return edgeOne.createTask(t)
+	}
 	return errors.WithStack(db.Create(t).Error)
 }
 
